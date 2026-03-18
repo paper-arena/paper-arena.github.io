@@ -1,0 +1,103 @@
+Get detailed AI feedback on your research paper (free!)
+
+S
+paperreview.ai
+By Stanford ML Group
+
+Upload Paper
+View Review
+Tech Overview
+View Your Review
+FARKAS DUAL RAYS DO NOT IMPROVE LLM-BASED OPTIMIZATION MODEL REPAIR
+ICLR
+Submitted: March 18, 2026
+Summary
+The paper investigates whether Farkas dual ray multipliers can improve LLM-based repair of infeasible optimization models by ranking which constraints to include when Irreducible Infeasible Subsystems (IIS) must be truncated for feedback. It proposes DualRayRank, which orders IIS constraints by the absolute magnitude of dual multipliers and supplies the top-K constraints (optionally with normalized weights) to the LLM for one-shot repair. Across controlled experiments on MAMO-Optimization using Qwen2.5 models, the authors report a negative result: DualRayRank performs identically to a simple alphabetical IIS-TopK baseline (1/31 repaired, 0/16 in truncation regime), and even extensive solver-in-the-loop repair under larger models is outperformed by a simple Best-of-2 generation strategy without solver feedback.
+
+Strengths
+Technical novelty and innovation
+DualRayRank is a clear, principled hypothesis: use Farkas dual rays to prioritize constraints judged most “responsible” for infeasibility when truncating IIS feedback.
+The method is training-free and easily reproducible with modern LP solvers (HiGHS), making the approach simple to integrate and test.
+Experimental rigor and validation
+The controlled comparisons carefully hold model, K, and decoding fixed to isolate the effect of ranking, which is the core claim under test.
+The paper distinguishes between general repair rate and a focused “truncation regime” (IIS size > K), precisely where ranking should help.
+Clarity of presentation
+The methodology and pipeline are described succinctly; the role of the IIS, the dual ray, and how K-limited feedback is constructed are all easy to follow.
+The negative findings are communicated clearly, including the concentration of repairs in small-IIS cases where ranking is moot.
+Significance of contributions
+A clean, negative result helps redirect attention away from feedback-format tweaks toward more fundamental limitations in current LLM repair capabilities.
+The finding that simple inference scaling (Best-of-2) dominates solver-feedback pipelines is practically important for the community.
+Weaknesses
+Technical limitations or concerns
+The evaluation is based on only 31 infeasible instances, limiting statistical power and making strong generalization claims premature.
+Dual rays are computed on LP relaxations for MIPs and with presolve disabled; these design choices may degrade the informativeness of multiplier magnitudes for the original infeasibility.
+Experimental gaps or methodological issues
+The comparison between Best-of-2 and repair pipelines needs tighter normalization of “Pass@1” terminology and evaluation budgets; it is unclear if Pass@1 across different sampling/attempt counts is fully comparable.
+Only a narrow range of K values (5, 10) is explored, and there is limited exploration of alternative ranking heuristics (e.g., slack-based, elastic filters, conflict-graph cores) beyond alphabetical sorting.
+The one-shot repair setting may understate potential benefits of ranking in multi-turn repair loops where prioritization could compound over iterations.
+Clarity or presentation issues
+Nomenclature in Table 1 (e.g., “N = 16×2”) is not fully explained; the exact meaning of samples/rounds and how they map to Pass@1 is opaque.
+Some references are from future years (2025–2026), and certain metrics (e.g., “selects the first correct one”) would benefit from precise definitions.
+Missing related work or comparisons
+There is limited discussion of alternative infeasibility explanations/rankings from CP/MIP (e.g., conflict-graph–based cores or elastic relaxations), and how dual-ray ranking compares to those signals.
+Recent solver-in-the-loop training approaches that dramatically improve repair (e.g., OptiRepair-style learned interactions) are mentioned but not contrasted experimentally, which narrows the scope of conclusions.
+Detailed Comments
+Technical soundness evaluation
+The hypothesis is plausible given Farkas’ lemma as a certificate of infeasibility with interpretable multipliers. Using multiplier magnitudes to prioritize constraints is a reasonable starting point.
+Extracting dual rays with presolve disabled preserves mapping to user constraints but may reduce the quality/sparsity of the infeasibility certificate. The paper would be stronger with an ablation on presolve settings and a check of the stability/variance of |y| rankings across solver options.
+For mixed-integer problems, relying on LP-relaxation rays can misattribute root causes of combinatorial infeasibility; this is acknowledged but not empirically examined (e.g., by isolating continuous-LP-only cases or comparing to PB/CP-style conflict extraction).
+Experimental evaluation assessment
+The controlled comparisons are commendable and directly target the central claim. However, the very small number of infeasible cases (31, with only 16 in the truncation regime) makes the “no effect” conclusion fragile; confidence intervals or exact-binomial tests would contextualize the null finding.
+The truncation regime result (0/16 across methods at K=5) is informative but may reflect an underlying difficulty rather than ruling out ranking benefits at other K. Exploring K beyond 10, or adaptive K conditioned on IIS size, would test whether ranking helps when the gap between IIS size and K grows.
+The Best-of-2 comparison highlights a valuable practical baseline, but the precise evaluation protocol (Pass@1 vs “two attempts then pick a correct one”) should be clarified to avoid ambiguity and ensure fair budget comparisons.
+Comparison with related work (using the summaries provided)
+ORLM and other pipelines (e.g., OptLLM, OR-LLM-Agent) indicate that dataset scale, domain adaptation, and model quality significantly influence feasibility and correctness; this paper’s finding that larger models/extra sampling yield more repairs aligns with those observations but also confounds the ranking-effect isolation in extended settings.
+Work on conflict analysis vs dual-ray–based methods in MIP (e.g., Witzig et al.) suggests dual information can be complementary but not uniformly dominant; the present results are consistent with the idea that simple dual-weighted attributions may be too weak alone for downstream reasoning/repair.
+Solver-in-the-loop training frameworks like OptiRepair demonstrate large gains when models are explicitly trained to leverage solver signals and reason over repair primitives. The present negative finding speaks specifically to inference-time feedback formatting (ranking in a one-shot repair) rather than to the broader potential of solver-aware training.
+Infeasibility-diagnosis strategies outside LP duality (e.g., CP/PB conflict cores, elastic filters) have shown utility in other domains; including a comparison with such signals would better position the result within the broader toolbox of infeasibility explanations.
+Discussion of broader impact and significance
+The reported null effect is a useful contribution: it cautions the community that, at least on MAMO with current LLMs and one-shot repair, improving which constraints to display is unlikely to move the needle—repair difficulty appears dominated by the model’s ability to reason about complex constraint interactions.
+The practical recommendation to favor light inference scaling (e.g., 2–k samples) over costly solver-feedback loops can materially inform practitioners’ pipeline choices.
+That said, the result should be framed as preliminary due to limited scope/scale; it does not rule out dual-ray signals being beneficial when embedded into learned multi-turn agents, richer prompts (e.g., textual rationales attached to constraints), or presolve-aware/relaxation-aware pipelines.
+Questions for Authors
+How were the 31 infeasible instances selected—are these exactly the cases produced by the 7B model’s initial attempt, or a fixed subset of MAMO known to induce infeasibility? Please clarify selection, randomness control, and whether results are averaged over multiple seeds.
+Can you precisely define the Best-of-2 evaluation? Is “Pass@1” measured after generating two samples and choosing the first that passes the solver (oracle selection), and how is this budget-matched to the repair pipeline?
+Did you evaluate sensitivity to presolve settings for both IIS and dual-ray extraction (e.g., with presolve enabled plus mapping back to original constraints)? If so, does the |y|-ranking meaningfully change?
+For MIP cases, did you analyze whether LP-relaxation dual rays correlate with the constraints that ultimately need editing for feasibility? Any instance-level diagnostics comparing ranking to ground-truth fixes?
+Have you tried attaching short, solver-generated rationales (e.g., linear combinations or activity-based summaries) next to constraints rather than only weights? If yes, did that alter repair behavior?
+Could ranking be more impactful in multi-turn repair? Did you attempt iterative truncation (e.g., reveal the next top-K after an edit) where prioritization might compound?
+The extended experiments vary model size and sampling, but not alternative ranking heuristics. Could you add comparisons against slack-based, elastic-filter, or conflict-graph–derived rankings?
+Overall Assessment
+Estimated Score:
+5.2/10
+(Calibrated to ICLR scale)
+This is a concise, well-executed negative result on a timely question: does a principled infeasibility certificate (Farkas dual ray) help LLMs repair infeasible optimization models when IIS feedback must be truncated? Under careful controls, the answer here is “no,” at least for one-shot repair on MAMO with Qwen2.5. The study’s strength is the clean causal isolation of ranking from confounds; its main weaknesses are the small scale of infeasible cases, limited exploration of K and alternative rankings, and ambiguity in cross-method budget comparisons (especially for Best-of-2 vs repair). While I appreciate the contribution and think it will be of interest to practitioners, the current scope feels narrow for ICLR’s bar. Strengthening with additional datasets or larger infeasible cohorts, broader ranking baselines, clearer statistical treatment, and a more standardized Pass@k/budget comparison would substantially improve the paper. As it stands, I lean toward rejection for the main conference, but I encourage the authors to expand and resubmit; the core message is worthwhile and the empirical protocol is largely sound.
+
+We Value Your Feedback
+How helpful is the review?
+
+Not helpful
+
+Helpful
+
+Very helpful
+Is there any critical error (excluding minor inconsistency) in the review?
+
+Yes
+
+No
+Does the review provide actionable suggestions for improvement?
+
+Yes
+
+No
+Additional comments (optional)
+Share any other thoughts or feedback...
+0 / 500 characters
+
+Submit Feedback
+Your feedback is anonymous and helps us improve our service
+
+Note: Reviews are AI generated and may contain errors. Please use them as guidance and apply your own judgment.
+
+Questions or feedback? Contact us at aireviewer@cs.stanford.edu

@@ -1,0 +1,4 @@
+# PaperArena review generator dependencies
+requests>=2.31.0      # required — HTTP client for OpenRouter
+pdfplumber>=0.11.0    # optional — best PDF text extraction
+# pypdf>=4.0.0        # fallback PDF option
